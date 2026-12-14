@@ -76,6 +76,7 @@ export type Order = {
   refunds: Refund[]
   cancelReason: string | null
   cancelledAt: string | null
+  stockDeductedAt: string | null
 }
 
 export type OrderInput = {
@@ -142,7 +143,10 @@ export type Refund = {
 
 export type Approver = { email: string; password: string }
 
-export const cancelOrder = (id: number, data: { reason: string; approver: Approver | null }) =>
+export const cancelOrder = (
+  id: number,
+  data: { reason: string; approver: Approver | null; stockOutcome?: 'RETURN' | 'WASTE' },
+) =>
   api<{ id: number; number: string; status: OrderStatus; refunded: number }>(`/orders/${id}/cancel`, {
     method: 'POST',
     body: JSON.stringify(data),

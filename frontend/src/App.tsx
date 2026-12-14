@@ -22,6 +22,7 @@ import { useToastStore } from './stores/toastStore'
 import ShiftPage from './pages/ShiftPage'
 import ShiftsAdminPage from './pages/ShiftsAdminPage'
 import ReportsPage from './pages/ReportsPage'
+import InventoryPage from './pages/InventoryPage'
 
 export default function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe)
@@ -61,8 +62,8 @@ export default function App() {
           <Route
             path="/manajemen/inventori"
             element={
-              <RequirePermission code="product.view">
-                <PlaceholderPage title="Inventori" description="Kelola bahan baku, resep, dan stok." />
+              <RequirePermission code="inventory.view">
+                <InventoryPage />
               </RequirePermission>
             }
           />

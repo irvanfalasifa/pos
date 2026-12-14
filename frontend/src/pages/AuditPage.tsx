@@ -57,6 +57,10 @@ const actionInfo: Record<string, { label: string; className: string }> = {
     label: 'Shift disahkan',
     className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
   },
+    STOCK_ADJUSTED: {
+    label: 'Stok disesuaikan',
+    className: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
+  },
 }
 
 const filters = [
@@ -69,7 +73,7 @@ const filters = [
 
 function entityLabel(log: AuditLog): string {
     if (log.entityType === 'Shift') return `Shift #${log.entityId}`
-    if (log.entityType === 'User' || log.entityType === 'Role') {
+    if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient') {
     const name = (log.afterData ?? log.beforeData)?.name
     if (typeof name === 'string') return name
   }

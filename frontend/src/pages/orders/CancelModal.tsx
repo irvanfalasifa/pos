@@ -23,9 +23,17 @@ export default function CancelModal({ order, onClose }: { order: Order; onClose:
   const [reason, setReason] = useState('')
   const [approver, setApprover] = useState<Approver>({ email: '', password: '' })
   const [error, setError] = useState('')
+  
+  // Bila bahan sudah dikurangi oleh dapur, pilih nasibnya. Sudah matang: waste. Baru mulai: kembalikan.
+  const [stockOutcome, setStockOutcome] = useState<'RETURN' | 'WASTE'>(order.status === 'READY' ? 'WASTE' : 'RETURN')
 
   const mutation = useMutation({
-    mutationFn: () => cancelOrder(order.id, { reason: reason.trim(), approver: needsApproval ? approver : null }),
+        mutationFn: () =>
+      cancelOrder(order.id, {
+        reason: reason.trim(),
+        approver: needsApproval ? approver : null,
+        ...(order.stockDeductedAt ? { stockOutcome } : {}),
+      }),
     onSuccess: (result) => {
       for (const key of ['orders', 'kds', 'tables']) queryClient.invalidateQueries({ queryKey: [key] })
       push(
@@ -85,6 +93,32 @@ export default function CancelModal({ order, onClose }: { order: Order; onClose:
           />
         </div>
 
+                {order.stockDeductedAt && (
+          <div>
+            <p className="mb-1.5 text-sm font-medium text-slate-700 dark:text-slate-300">Bahan baku pesanan ini</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([
+                ['RETURN', 'Kembalikan ke stok', 'Bahan belum dipakai'],
+                ['WASTE', 'Catat sebagai waste', 'Bahan sudah terpakai atau terbuang'],
+              ] as const).map(([value, title, hint]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setStockOutcome(value)}
+                  className={`rounded-xl border-2 px-4 py-2.5 text-left transition ${
+                    stockOutcome === value
+                      ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/15'
+                      : 'border-slate-200 hover:border-amber-300 dark:border-slate-700'
+                  }`}
+                >
+                  <span className="block text-sm font-semibold text-slate-800 dark:text-white">{title}</span>
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        
         {needsApproval && <ApprovalFields value={approver} onChange={setApprover} />}
 
         {(error || problem) && (

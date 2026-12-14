@@ -46,7 +46,7 @@ export const workspaces: Workspace[] = [
     items: [
       { label: 'Ringkasan', path: '/manajemen', icon: LayoutDashboard, end: true },
       { label: 'Produk', path: '/manajemen/produk', icon: Package, permission: 'product.view' },
-      { label: 'Inventori', path: '/manajemen/inventori', icon: Boxes, permission: 'product.view' },
+      { label: 'Inventori', path: '/manajemen/inventori', icon: Boxes, permission: 'inventory.view' },
       { label: 'Laporan', path: '/manajemen/laporan', icon: TrendingUp, permission: 'report.view' },
       { label: 'Shift & Kas', path: '/manajemen/shift', icon: Banknote, permission: 'shift.review' },
       { label: 'Pengguna', path: '/manajemen/pengguna', icon: Users, permission: 'user.manage' },

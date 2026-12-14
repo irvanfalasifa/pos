@@ -72,6 +72,7 @@ export type LiveStats = {
   tables: Record<TableStatus, number>
   openShifts: { id: number; openedAt: string; cashier: string }[]
   pendingReviews: number
+  lowStock: number
 }
 
 const rangeQuery = (from: string, to: string) => `from=${from}&to=${to}`

@@ -252,6 +252,15 @@ export default function DashboardPage() {
                   {live.pendingReviews} shift menunggu tinjauan
                 </Link>
               )}
+              <div className={card}>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Stok bahan</p>
+              <p className={`mt-2 text-3xl font-bold ${live.lowStock > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-white'}`}>
+                {live.lowStock}
+              </p>
+              <Link to="/manajemen/inventori" className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
+                {live.lowStock > 0 ? 'Bahan menipis, perlu dibeli' : 'Semua stok aman'}
+              </Link>
+            </div>
             </div>
           </div>
         ) : (
