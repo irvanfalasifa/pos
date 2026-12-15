@@ -29,6 +29,10 @@ model User {
   shiftsReviewed Shift[] @relation("ShiftReviewedBy")
   cashMovements CashMovement[] @relation("CashMovementCreatedBy")
   stockMovements StockMovement[] @relation("StockMovementCreatedBy")
+  purchasesCreated PurchaseOrder[] @relation("PurchaseCreatedBy")
+  goodsReceived GoodsReceipt[] @relation("GoodsReceivedBy")
+  opnamesCreated StockOpname[] @relation("OpnameCreatedBy")
+  opnamesApproved StockOpname[] @relation("OpnameApprovedBy")
 }
 
 model Role {
@@ -418,6 +422,8 @@ model Ingredient {
   recipeItems    RecipeItem[]
   modifierUsages ModifierIngredient[]
   movements      StockMovement[]
+  purchaseItems  PurchaseOrderItem[]
+  opnameItems    StockOpnameItem[]
 }
 
 model Recipe {
@@ -471,4 +477,121 @@ model StockMovement {
 
   @@index([ingredientId, createdAt])
   @@index([referenceType, referenceId])
+}
+
+enum PurchaseStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+enum OpnameStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  CANCELLED
+}
+
+model Supplier {
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
+  contactName    String?
+  phone          String?
+  email          String?
+  address        String?
+  notes          String?
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id            Int                 @id @default(autoincrement())
+  number        String              @unique
+  supplierId    Int
+  supplier      Supplier            @relation(fields: [supplierId], references: [id])
+  status        PurchaseStatus      @default(DRAFT)
+  orderDate     DateTime            @default(now())
+  expectedDate  DateTime?
+  subtotal      Int                 @default(0)
+  notes         String?
+  invoiceNumber String?
+  isPaid        Boolean             @default(false)
+  paidAt        DateTime?
+  cancelReason  String?
+  createdById   Int
+  createdBy     User                @relation("PurchaseCreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  items         PurchaseOrderItem[]
+  receipts      GoodsReceipt[]
+
+  @@index([supplierId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id               Int                @id @default(autoincrement())
+  purchaseOrderId  Int
+  purchaseOrder    PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  ingredientId     Int
+  ingredient       Ingredient         @relation(fields: [ingredientId], references: [id])
+  unitLabel        String
+  unitFactor       Int
+  quantityOrdered  Int
+  quantityReceived Int                @default(0)
+  unitPrice        Int
+  lineTotal        Int
+  receiptItems     GoodsReceiptItem[]
+}
+
+model GoodsReceipt {
+  id              Int                @id @default(autoincrement())
+  number          String             @unique
+  purchaseOrderId Int
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  receivedAt      DateTime           @default(now())
+  receivedById    Int
+  receivedBy      User               @relation("GoodsReceivedBy", fields: [receivedById], references: [id])
+  notes           String?
+  items           GoodsReceiptItem[]
+}
+
+model GoodsReceiptItem {
+  id                  Int               @id @default(autoincrement())
+  goodsReceiptId      Int
+  goodsReceipt        GoodsReceipt      @relation(fields: [goodsReceiptId], references: [id], onDelete: Cascade)
+  purchaseOrderItemId Int
+  purchaseOrderItem   PurchaseOrderItem @relation(fields: [purchaseOrderItemId], references: [id])
+  quantityReceived    Int
+  unitCost            Int
+}
+
+model StockOpname {
+  id           Int               @id @default(autoincrement())
+  code         String            @unique
+  status       OpnameStatus      @default(DRAFT)
+  notes        String?
+  createdById  Int
+  createdBy    User              @relation("OpnameCreatedBy", fields: [createdById], references: [id])
+  approvedById Int?
+  approvedBy   User?             @relation("OpnameApprovedBy", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  cancelReason String?
+  createdAt    DateTime          @default(now())
+  items        StockOpnameItem[]
+}
+
+model StockOpnameItem {
+  id            Int         @id @default(autoincrement())
+  stockOpnameId Int
+  stockOpname   StockOpname @relation(fields: [stockOpnameId], references: [id], onDelete: Cascade)
+  ingredientId  Int
+  ingredient    Ingredient  @relation(fields: [ingredientId], references: [id])
+  systemQty     Int
+  physicalQty   Int?
+
+  @@unique([stockOpnameId, ingredientId])
 }
