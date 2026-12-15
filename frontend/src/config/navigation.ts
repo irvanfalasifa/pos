@@ -13,6 +13,7 @@ import {
   KeyRound,
   Wallet,
   Banknote,
+  Truck,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AuthUser } from '../stores/authStore'
@@ -54,6 +55,7 @@ export const workspaces: Workspace[] = [
       { label: 'Audit Log', path: '/manajemen/audit', icon: ShieldCheck, permission: 'audit.view' },
       { label: 'Kelola Meja', path: '/manajemen/meja', icon: LayoutGrid, permission: 'table.manage' },
       { label: 'Pengaturan', path: '/manajemen/pengaturan', icon: Settings, permission: 'settings.manage' },
+      { label: 'Pembelian', path: '/manajemen/pembelian', icon: Truck, permission: 'purchase.view' },
     ],
   },
   {

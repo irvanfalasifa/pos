@@ -10,8 +10,11 @@ import { formatRupiah } from '../lib/format'
 import { orderStatusInfo, orderTypeLabel, paymentMethodLabel } from '../lib/labels'
 import { downloadCsv, formatDay, presetRange } from '../lib/reportFormat'
 import type { PresetKey } from '../lib/reportFormat'
+import InventoryReportTab from './reports/InventoryReportTab'
+import PurchaseReportTab from './reports/PurchaseReportTab'
+import ProfitReportTab from './reports/ProfitReportTab'
 
-type TabKey = 'sales' | 'products' | 'payments' | 'refunds' | 'staff'
+type TabKey = 'sales' | 'products' | 'payments' | 'refunds' | 'profit' | 'inventory' | 'purchases' | 'staff'
 
 const presets: { key: PresetKey; label: string }[] = [
   { key: 'today', label: 'Hari ini' },
@@ -537,6 +540,9 @@ export default function ReportsPage() {
     { key: 'payments', label: 'Pembayaran' },
     { key: 'refunds', label: 'Refund & pembatalan' },
     ...(canStaff ? [{ key: 'staff' as const, label: 'Kinerja staf' }] : []),
+    { key: 'profit', label: 'Laba kotor' },
+    { key: 'inventory', label: 'Stok & pemakaian' },
+    { key: 'purchases', label: 'Pembelian' },
   ]
 
   const chip = (active: boolean) =>
@@ -675,6 +681,9 @@ export default function ReportsPage() {
           {tab === 'products' && <ProductsTab data={data} />}
           {tab === 'payments' && <PaymentsTab data={data} />}
           {tab === 'refunds' && <RefundsTab data={data} />}
+          {tab === 'profit' && <ProfitReportTab from={range.from} to={range.to} />}
+          {tab === 'inventory' && <InventoryReportTab from={range.from} to={range.to} />}
+          {tab === 'purchases' && <PurchaseReportTab from={range.from} to={range.to} />}
           {tab === 'staff' && canStaff && <StaffTab from={range.from} to={range.to} />}
         </>
       ) : null}

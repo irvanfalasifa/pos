@@ -4,7 +4,6 @@ import { useAuthStore } from './stores/authStore'
 import LoginPage from './pages/LoginPage'
 import WorkspacePage from './pages/WorkspacePage'
 import DashboardPage from './pages/DashboardPage'
-import PlaceholderPage from './pages/PlaceholderPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import RequirePermission from './components/RequirePermission'
 import AppLayout from './components/AppLayout'
@@ -23,6 +22,7 @@ import ShiftPage from './pages/ShiftPage'
 import ShiftsAdminPage from './pages/ShiftsAdminPage'
 import ReportsPage from './pages/ReportsPage'
 import InventoryPage from './pages/InventoryPage'
+import PurchasesPage from './pages/PurchasesPage'
 
 export default function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe)
@@ -64,6 +64,14 @@ export default function App() {
             element={
               <RequirePermission code="inventory.view">
                 <InventoryPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/manajemen/pembelian"
+            element={
+              <RequirePermission code="purchase.view">
+                <PurchasesPage />
               </RequirePermission>
             }
           />

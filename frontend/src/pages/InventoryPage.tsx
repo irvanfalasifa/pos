@@ -12,8 +12,9 @@ import { useAuthStore } from '../stores/authStore'
 import { useToastStore } from '../stores/toastStore'
 import { formatRupiah } from '../lib/format'
 import { formatCost, formatQty, stockStatus, stockStatusInfo } from '../lib/inventoryFormat'
+import OpnameTab from './inventory/OpnameTab'
 
-type Tab = 'ingredients' | 'recipes'
+type Tab = 'ingredients' | 'recipes' | 'opname'
 
 export default function InventoryPage() {
   const user = useAuthStore((s) => s.user)
@@ -90,9 +91,14 @@ export default function InventoryPage() {
         <button className={chip(tab === 'recipes')} onClick={() => setTab('recipes')}>
           Resep
         </button>
+        <button className={chip(tab === 'opname')} onClick={() => setTab('opname')}>
+          Stock opname
+        </button>
       </div>
 
-      {tab === 'recipes' ? (
+      {tab === 'opname' ? (
+        <OpnameTab />
+      ) : tab === 'recipes' ? (
         <RecipesTab canManage={canManage} />
       ) : (
         <>

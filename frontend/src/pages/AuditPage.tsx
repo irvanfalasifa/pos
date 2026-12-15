@@ -61,6 +61,10 @@ const actionInfo: Record<string, { label: string; className: string }> = {
     label: 'Stok disesuaikan',
     className: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
   },
+    STOCK_OPNAME_APPROVED: {
+    label: 'Opname disetujui',
+    className: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
+  },
 }
 
 const filters = [
@@ -72,6 +76,10 @@ const filters = [
 ]
 
 function entityLabel(log: AuditLog): string {
+    if (log.entityType === 'StockOpname') {
+    const code = (log.afterData ?? log.beforeData)?.code
+    if (typeof code === 'string') return code
+  }
     if (log.entityType === 'Shift') return `Shift #${log.entityId}`
     if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient') {
     const name = (log.afterData ?? log.beforeData)?.name
