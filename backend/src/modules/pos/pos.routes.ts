@@ -5,10 +5,10 @@ import { requireAuth, requirePermission } from '../../middleware/auth.js'
 import type { AuthUser } from '../../middleware/auth.js'
 import { emitOrdersChanged, emitTablesChanged } from '../../realtime/socket.js'
 import { getSettings } from '../settings/settings.service.js'
+import { ApprovalError, auditData, authorize } from '../audit/audit.service.js'
+import { PricingError, priceCart } from './orderPricing.js'
 
 export const posRouter = Router()
-
-class OrderError extends Error {}
 
 function prismaCode(e: unknown): string | undefined {
   return typeof e === 'object' && e !== null && 'code' in e
@@ -44,6 +44,10 @@ export const orderInclude = {
   },
   refunds: {
     select: { id: true, paymentId: true, amount: true, reason: true, createdAt: true },
+    orderBy: { id: 'asc' },
+  },
+  discounts: {
+    select: { id: true, kind: true, name: true, amount: true, reason: true },
     orderBy: { id: 'asc' },
   },
 } as const
@@ -111,104 +115,62 @@ const orderItemSchema = z.object({
   note: z.string().trim().max(200).nullable().optional(),
 })
 
+const approverSchema = z
+  .object({ email: z.string().trim().email(), password: z.string().min(1).max(200) })
+  .nullable()
+  .optional()
+
 const orderSchema = z.object({
   type: z.enum(['DINE_IN', 'TAKEAWAY', 'DELIVERY']),
   tableId: z.number().int().positive().nullable().optional(),
   customerName: z.string().trim().max(60).nullable().optional(),
   note: z.string().trim().max(300).nullable().optional(),
   items: z.array(orderItemSchema).min(1).max(50),
+  promoCode: z.string().trim().max(30).nullable().optional(),
+  manualDiscount: z
+    .object({
+      type: z.enum(['PERCENT', 'FIXED']),
+      value: z.number().int().min(1).max(1_000_000_000),
+      reason: z.string().trim().min(3).max(200),
+      approver: approverSchema,
+    })
+    .nullable()
+    .optional(),
 })
 
 type OrderInput = z.infer<typeof orderSchema>
 
-async function createOrder(input: OrderInput, userId: number) {
-  // 1. Muat produk dari database. Harga SELALU diambil dari sini, bukan dari browser.
-  const productIds = [...new Set(input.items.map((i) => i.productId))]
-  const products = await prisma.product.findMany({
-    where: { id: { in: productIds }, isActive: true },
-    include: {
-      variants: { where: { isActive: true } },
-      modifierGroups: {
-        include: { group: { include: { options: { where: { isActive: true } } } } },
-      },
-    },
-  })
-  const byId = new Map(products.map((p) => [p.id, p]))
-
-  // 2. Validasi tiap item dan hitung harganya
-  const lines = input.items.map((item) => {
-    const product = byId.get(item.productId)
-    if (!product) throw new OrderError('Ada produk yang tidak ditemukan atau sudah nonaktif')
-
-    let variant: (typeof product.variants)[number] | null = null
-    if (product.variants.length > 0) {
-      variant = product.variants.find((v) => v.id === item.variantId) ?? null
-      if (!variant) throw new OrderError(`Pilih varian untuk ${product.name}`)
-    } else if (item.variantId) {
-      throw new OrderError(`Varian tidak valid untuk ${product.name}`)
-    }
-
-    const selectedIds = new Set(item.modifierIds)
-    if (selectedIds.size !== item.modifierIds.length) {
-      throw new OrderError(`Pilihan modifier untuk ${product.name} tidak valid`)
-    }
-
-    const chosen: { id: number; name: string; price: number }[] = []
-    for (const { group } of product.modifierGroups) {
-      if (!group.isActive) continue
-      const picked = group.options.filter((o) => selectedIds.has(o.id))
-      if (picked.length < group.minSelect) {
-        throw new OrderError(`${product.name}: pilih minimal ${group.minSelect} untuk ${group.name}`)
-      }
-      if (picked.length > group.maxSelect) {
-        throw new OrderError(`${product.name}: ${group.name} maksimal ${group.maxSelect} pilihan`)
-      }
-      chosen.push(...picked)
-    }
-    if (chosen.length !== selectedIds.size) {
-      throw new OrderError(`Ada modifier yang tidak valid untuk ${product.name}`)
-    }
-
-    const unitPrice =
-      product.price + (variant?.priceDelta ?? 0) + chosen.reduce((sum, m) => sum + m.price, 0)
-
-    return {
-      product,
-      variant,
-      chosen,
-      quantity: item.quantity,
-      note: item.note,
-      unitPrice,
-      lineTotal: unitPrice * item.quantity,
-    }
+async function createOrder(input: OrderInput, user: AuthUser) {
+  // Semua perhitungan harga, promo, service, pajak, dan pembulatan ada di satu tempat
+  const priced = await priceCart({
+    items: input.items,
+    promoCode: input.promoCode,
+    manual: input.manualDiscount
+      ? { type: input.manualDiscount.type, value: input.manualDiscount.value }
+      : null,
   })
 
-  // 3. Validasi meja
+  // Diskon manual wajib punya otorisasi: izin sendiri atau persetujuan manajer
+  let manualApproverId: number | null = null
+  if (input.manualDiscount) {
+    manualApproverId = await authorize(user, 'discount.manual', input.manualDiscount.approver, 'manual-discount')
+  }
+
+  // Validasi meja
   let tableId: number | null = null
   if (input.type === 'DINE_IN') {
     const table = input.tableId
       ? await prisma.restaurantTable.findUnique({ where: { id: input.tableId } })
       : null
-    if (!table || !table.isActive) throw new OrderError('Meja tidak ditemukan')
-    if (table.status === 'CLEANING') throw new OrderError('Meja sedang dibersihkan')
+    if (!table || !table.isActive) throw new PricingError('Meja tidak ditemukan')
+    if (table.status === 'CLEANING') throw new PricingError('Meja sedang dibersihkan')
     tableId = table.id
   }
 
-  // 4. Hitung total (tarif disimpan sebagai snapshot di pesanan)
-  const { taxBp, serviceBp, taxBase, roundingStep } = await getRates()
-  const subtotal = lines.reduce((sum, l) => sum + l.lineTotal, 0)
-  const serviceAmount = Math.round((subtotal * serviceBp) / 10000)
-  const taxable = taxBase === 'SUBTOTAL' ? subtotal : subtotal + serviceAmount
-  const taxAmount = Math.round((taxable * taxBp) / 10000)
-  const beforeRounding = subtotal + serviceAmount + taxAmount
-  const roundingAmount =
-    roundingStep > 0 ? Math.round(beforeRounding / roundingStep) * roundingStep - beforeRounding : 0
-  const total = beforeRounding + roundingAmount
-
   // Pesanan dari kasir yang punya shift aktif otomatis tertaut ke shift itu
-  const shift = await prisma.shift.findFirst({ where: { userId, status: 'OPEN' }, select: { id: true } })
+  const shift = await prisma.shift.findFirst({ where: { userId: user.id, status: 'OPEN' }, select: { id: true } })
 
-  // 5. Simpan. Nomor pesanan dicoba ulang bila bentrok dengan permintaan lain.
+  // Nomor pesanan dicoba ulang bila bentrok dengan permintaan lain
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
@@ -226,17 +188,18 @@ async function createOrder(input: OrderInput, userId: number) {
             tableId,
             customerName: input.customerName || null,
             note: input.note || null,
-            subtotal,
-            serviceBp,
-            serviceAmount,
-            taxBp,
-            taxAmount,
-            total,
-            roundingAmount,
+            subtotal: priced.subtotal,
+            discountAmount: priced.discountTotal,
+            serviceBp: priced.serviceBp,
+            serviceAmount: priced.serviceAmount,
+            taxBp: priced.taxBp,
+            taxAmount: priced.taxAmount,
+            roundingAmount: priced.roundingAmount,
             shiftId: shift?.id ?? null,
-            createdById: userId,
+            total: priced.total,
+            createdById: user.id,
             items: {
-              create: lines.map((l) => ({
+              create: priced.lines.map((l) => ({
                 productId: l.product.id,
                 variantId: l.variant?.id ?? null,
                 productName: l.product.name,
@@ -250,9 +213,53 @@ async function createOrder(input: OrderInput, userId: number) {
                 },
               })),
             },
+            discounts: {
+              create: priced.discounts.map((d) => ({
+                kind: d.kind,
+                promotionId: d.promotionId,
+                name: d.name,
+                code: d.code,
+                amount: d.amount,
+                reason: d.kind === 'MANUAL' ? (input.manualDiscount?.reason ?? null) : null,
+                approvedById: d.kind === 'MANUAL' ? manualApproverId : null,
+              })),
+            },
           },
           include: orderInclude,
         })
+
+        // Kuota promo bertambah. Bila melebihi batas (misalnya direbut pesanan lain), seluruh pesanan dibatalkan.
+        for (const d of priced.discounts) {
+          if (d.kind !== 'PROMOTION' || d.promotionId === null) continue
+
+          const promo = await tx.promotion.update({
+            where: { id: d.promotionId },
+            data: { usageCount: { increment: 1 } },
+          })
+          if (promo.usageLimit !== null && promo.usageCount > promo.usageLimit) {
+            throw new PricingError(`Batas pemakaian promo ${promo.name} sudah habis`)
+          }
+        }
+
+        const manual = priced.discounts.find((d) => d.kind === 'MANUAL')
+        if (manual && input.manualDiscount) {
+          await tx.auditLog.create({
+            data: auditData({
+              userId: user.id,
+              action: 'MANUAL_DISCOUNT',
+              entityType: 'Order',
+              entityId: order.id,
+              afterData: {
+                number: order.number,
+                amount: manual.amount,
+                type: input.manualDiscount.type,
+                value: input.manualDiscount.value,
+              },
+              reason: input.manualDiscount.reason,
+              approvedById: manualApproverId,
+            }),
+          })
+        }
 
         if (tableId) {
           const table = await tx.restaurantTable.findUniqueOrThrow({ where: { id: tableId } })
@@ -270,7 +277,7 @@ async function createOrder(input: OrderInput, userId: number) {
     }
   }
 
-  throw new OrderError('Gagal membuat nomor pesanan, silakan coba lagi')
+  throw new PricingError('Gagal membuat nomor pesanan, silakan coba lagi')
 }
 
 posRouter.post('/orders', requireAuth, requirePermission('order.create'), async (req, res) => {
@@ -284,12 +291,52 @@ posRouter.post('/orders', requireAuth, requirePermission('order.create'), async 
   const user = res.locals.user as AuthUser
 
   try {
-    const order = await createOrder(parsed.data, user.id)
+    const order = await createOrder(parsed.data, user)
     emitOrdersChanged({ id: order.id, number: order.number, status: order.status, reason: 'created' })
     if (order.tableId) emitTablesChanged()
     res.status(201).json(order)
   } catch (e) {
-    if (e instanceof OrderError) return res.status(400).json({ message: e.message })
+    if (e instanceof PricingError) return res.status(400).json({ message: e.message })
+    if (e instanceof ApprovalError) return res.status(e.status).json({ message: e.message, code: e.code })
+    throw e
+  }
+})
+
+// Rincian harga keranjang: promo, diskon, service, pajak, dan total, dihitung oleh server
+const quoteSchema = z.object({
+  items: z.array(orderItemSchema).min(1).max(50),
+  promoCode: z.string().trim().max(30).nullable().optional(),
+  manualDiscount: z
+    .object({ type: z.enum(['PERCENT', 'FIXED']), value: z.number().int().min(1).max(1_000_000_000) })
+    .nullable()
+    .optional(),
+})
+
+posRouter.post('/pos/quote', requireAuth, requirePermission('order.create'), async (req, res) => {
+  const parsed = quoteSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ message: 'Data keranjang tidak valid' })
+
+  try {
+    const priced = await priceCart({
+      items: parsed.data.items,
+      promoCode: parsed.data.promoCode,
+      manual: parsed.data.manualDiscount,
+    })
+
+    res.json({
+      subtotal: priced.subtotal,
+      discounts: priced.discounts,
+      discountTotal: priced.discountTotal,
+      promoCodeStatus: priced.promoCodeStatus,
+      serviceBp: priced.serviceBp,
+      serviceAmount: priced.serviceAmount,
+      taxBp: priced.taxBp,
+      taxAmount: priced.taxAmount,
+      roundingAmount: priced.roundingAmount,
+      total: priced.total,
+    })
+  } catch (e) {
+    if (e instanceof PricingError) return res.status(400).json({ message: e.message })
     throw e
   }
 })

@@ -49,6 +49,7 @@ async function loadPeriod(start: Date, end: Date) {
         serviceAmount: true,
         taxAmount: true,
         roundingAmount: true,
+        discountAmount: true,
         createdAt: true,
         createdById: true,
         items: {
@@ -112,6 +113,7 @@ function totalsOf(d: PeriodData) {
     service: sum(d.orders.map((o) => o.serviceAmount)),
     tax: sum(d.orders.map((o) => o.taxAmount)),
     rounding: sum(d.orders.map((o) => o.roundingAmount)),
+    discount: sum(d.orders.map((o) => o.discountAmount)),
     refundsCount: refunds.length,
     refundsTotal,
     net: gross - refundsTotal,

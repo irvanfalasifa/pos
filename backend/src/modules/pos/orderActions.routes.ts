@@ -90,6 +90,20 @@ orderActionsRouter.post('/orders/:id/cancel', requireAuth, requirePermission('or
       if (order.stockDeductedAt) {
         await restoreForOrder(tx, id, user.id, stockOutcome ?? 'WASTE', `Pembatalan pesanan ${order.number}: ${reason}`)
       }
+      
+      // Kuota promo dikembalikan agar tidak terpakai oleh pesanan yang batal
+      const promoUses = await tx.orderDiscount.findMany({
+        where: { orderId: id, kind: 'PROMOTION', promotionId: { not: null } },
+        select: { promotionId: true },
+      })
+      for (const use of promoUses) {
+        if (use.promotionId !== null) {
+          await tx.promotion.updateMany({
+            where: { id: use.promotionId, usageCount: { gt: 0 } },
+            data: { usageCount: { decrement: 1 } },
+          })
+        }
+      }
 
       // Uang tunai yang harus keluar dari laci memerlukan shift aktif
       const cashToReturn = sum(

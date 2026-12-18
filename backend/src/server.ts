@@ -23,6 +23,7 @@ import { inventoryRouter } from './modules/inventory/inventory.routes.js'
 import { purchasingRouter } from './modules/purchasing/purchasing.routes.js'
 import { opnameRouter } from './modules/inventory/opname.routes.js'
 import { stockReportsRouter } from './modules/reports/stockReports.routes.js'
+import { promotionsRouter } from './modules/promotions/promotions.routes.js'
 
 const app = express()
 
@@ -51,6 +52,7 @@ app.use('/api', inventoryRouter)
 app.use('/api', purchasingRouter)
 app.use('/api', opnameRouter)
 app.use('/api', stockReportsRouter)
+app.use('/api', promotionsRouter)
 
 app.get('/api/roles', requireAuth, requirePermission('user.manage'), async (_req, res) => {
   const roles = await prisma.role.findMany({

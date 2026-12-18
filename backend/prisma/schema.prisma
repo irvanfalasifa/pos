@@ -74,6 +74,7 @@ model Category {
   sortOrder Int       @default(0)
   isActive  Boolean   @default(true)
   products  Product[]
+  promotionLinks PromotionCategory[]
 }
 
 model Product {
@@ -91,6 +92,7 @@ model Product {
   updatedAt   DateTime         @updatedAt
   orderItems  OrderItem[]
   recipes     Recipe[]
+  promotionLinks PromotionProduct[]
 }
 
 model ProductVariant {
@@ -223,6 +225,8 @@ model Order {
   shiftId       Int?
   shift Shift? @relation(fields: [shiftId], references: [id])
   stockDeductedAt DateTime?
+  discountAmount Int @default(0)
+  discounts OrderDiscount[]
 
   @@index([createdAt])
 }
@@ -594,4 +598,75 @@ model StockOpnameItem {
   physicalQty   Int?
 
   @@unique([stockOpnameId, ingredientId])
+}
+
+enum PromotionType {
+  PERCENT
+  FIXED
+  BUY_X_GET_Y
+}
+
+enum DiscountKind {
+  PROMOTION
+  MANUAL
+}
+
+model Promotion {
+  id             Int                 @id @default(autoincrement())
+  name           String
+  code           String?             @unique
+  type           PromotionType
+  value          Int                 @default(0)
+  buyQty         Int                 @default(1)
+  getQty         Int                 @default(1)
+  maxDiscount    Int?
+  minSubtotal    Int                 @default(0)
+  startDate      DateTime?
+  endDate        DateTime?
+  startTime      String?
+  endTime        String?
+  daysOfWeek     String              @default("")
+  usageLimit     Int?
+  usageCount     Int                 @default(0)
+  stackable      Boolean             @default(false)
+  isActive       Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  products       PromotionProduct[]
+  categories     PromotionCategory[]
+  orderDiscounts OrderDiscount[]
+}
+
+model PromotionProduct {
+  promotionId Int
+  productId   Int
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([promotionId, productId])
+}
+
+model PromotionCategory {
+  promotionId Int
+  categoryId  Int
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([promotionId, categoryId])
+}
+
+model OrderDiscount {
+  id           Int          @id @default(autoincrement())
+  orderId      Int
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind         DiscountKind
+  promotionId  Int?
+  promotion    Promotion?   @relation(fields: [promotionId], references: [id])
+  name         String
+  code         String?
+  amount       Int
+  reason       String?
+  approvedById Int?
+
+  @@index([orderId])
 }

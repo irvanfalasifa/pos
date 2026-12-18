@@ -198,6 +198,7 @@ export async function buildProfitReport(range: Range, from: string, to: string) 
       serviceAmount: true,
       taxAmount: true,
       roundingAmount: true,
+      discountAmount: true,
       items: {
         select: {
           productId: true,
@@ -215,7 +216,7 @@ export async function buildProfitReport(range: Range, from: string, to: string) 
   const [refunds, saleMovements, wasteMovements, recipes, usages, ingredients] = await Promise.all([
     prisma.refund.findMany({
       where: { createdAt: { gte: range.start, lt: range.end }, order: { status: { not: 'CANCELLED' } } },
-      select: { amount: true, order: { select: { subtotal: true, total: true } } },
+      select: { amount: true, order: { select: { subtotal: true, total: true, discountAmount: true } }, },
     }),
     // HPP aktual: pemakaian bahan pesanan-pesanan yang dihitung sebagai penjualan, dikurangi pengembalian
     orderIds.length
@@ -238,11 +239,16 @@ export async function buildProfitReport(range: Range, from: string, to: string) 
   ])
 
   const menuSales = sum(orders.map((o) => o.subtotal))
-  // Refund memuat pajak dan service, jadi hanya porsi menunya yang mengurangi penjualan menu
+  const discounts = sum(orders.map((o) => o.discountAmount))
+  // Refund memuat pajak dan service, jadi hanya porsi menu (setelah diskon) yang mengurangi penjualan menu
   const refundedMenu = Math.round(
-    sum(refunds.map((r) => (r.order.total > 0 ? r.amount * (r.order.subtotal / r.order.total) : 0))),
+    sum(
+      refunds.map((r) =>
+        r.order.total > 0 ? r.amount * ((r.order.subtotal - r.order.discountAmount) / r.order.total) : 0,
+      ),
+    ),
   )
-  const netMenuSales = menuSales - refundedMenu
+  const netMenuSales = menuSales - discounts - refundedMenu
 
   const cogs = Math.round(
     sum(
@@ -317,6 +323,7 @@ export async function buildProfitReport(range: Range, from: string, to: string) 
     sales: {
       orders: orders.length,
       menuSales,
+      discounts,
       refunded: refundedMenu,
       netMenuSales,
       service: sum(orders.map((o) => o.serviceAmount)),
