@@ -14,6 +14,7 @@ export type Totals = {
   aov: number
   cancelledCount: number
   cancelledValue: number
+  discount: number
 }
 
 export type Overview = {
@@ -128,6 +129,7 @@ export type ProfitReport = {
   sales: {
     orders: number
     menuSales: number
+    discounts: number
     refunded: number
     netMenuSales: number
     service: number

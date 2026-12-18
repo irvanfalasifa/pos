@@ -67,6 +67,8 @@ export type Order = {
   serviceAmount: number
   taxBp: number
   taxAmount: number
+  discountAmount: number
+  discounts: OrderDiscount[]
   roundingAmount: number
   total: number
   createdBy: { id: number; name: string }
@@ -84,6 +86,13 @@ export type OrderInput = {
   tableId: number | null
   customerName: string | null
   note: string | null
+  promoCode?: string | null
+  manualDiscount?: {
+    type: 'PERCENT' | 'FIXED'
+    value: number
+    reason: string
+    approver: Approver | null
+  } | null
   items: {
     productId: number
     variantId: number | null
@@ -160,3 +169,33 @@ export const refundOrder = (
     method: 'POST',
     body: JSON.stringify(data),
   })
+
+  export type OrderDiscount = {
+  id: number
+  kind: 'PROMOTION' | 'MANUAL'
+  name: string
+  amount: number
+  reason: string | null
+}
+
+export type Quote = {
+  subtotal: number
+  discounts: { kind: 'PROMOTION' | 'MANUAL'; promotionId: number | null; name: string; code: string | null; amount: number }[]
+  discountTotal: number
+  promoCodeStatus: { code: string; applied: boolean; message: string } | null
+  serviceBp: number
+  serviceAmount: number
+  taxBp: number
+  taxAmount: number
+  roundingAmount: number
+  total: number
+}
+
+export type QuoteInput = {
+  items: { productId: number; variantId: number | null; modifierIds: number[]; quantity: number; note: string | null }[]
+  promoCode: string | null
+  manualDiscount: { type: 'PERCENT' | 'FIXED'; value: number } | null
+}
+
+export const getQuote = (data: QuoteInput) =>
+  api<Quote>('/pos/quote', { method: 'POST', body: JSON.stringify(data) })

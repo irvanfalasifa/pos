@@ -57,14 +57,26 @@ const actionInfo: Record<string, { label: string; className: string }> = {
     label: 'Shift disahkan',
     className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
   },
-    STOCK_ADJUSTED: {
+  STOCK_ADJUSTED: {
     label: 'Stok disesuaikan',
     className: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
   },
-    STOCK_OPNAME_APPROVED: {
+  STOCK_OPNAME_APPROVED: {
     label: 'Opname disetujui',
     className: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
   },
+  PROMOTION_CREATED: {
+    label: 'Promo dibuat',
+    className: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
+  },
+  PROMOTION_UPDATED: {
+    label: 'Promo diubah',
+    className: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400',
+  },
+  MANUAL_DISCOUNT: {
+    label: 'Diskon manual',
+    className: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
+  },  
 }
 
 const filters = [
@@ -81,7 +93,7 @@ function entityLabel(log: AuditLog): string {
     if (typeof code === 'string') return code
   }
     if (log.entityType === 'Shift') return `Shift #${log.entityId}`
-    if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient') {
+    if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient' || log.entityType === 'Promotion') {
     const name = (log.afterData ?? log.beforeData)?.name
     if (typeof name === 'string') return name
   }

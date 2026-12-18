@@ -13,8 +13,9 @@ import type { PresetKey } from '../lib/reportFormat'
 import InventoryReportTab from './reports/InventoryReportTab'
 import PurchaseReportTab from './reports/PurchaseReportTab'
 import ProfitReportTab from './reports/ProfitReportTab'
+import PromoReportTab from './reports/PromoReportTab'
 
-type TabKey = 'sales' | 'products' | 'payments' | 'refunds' | 'profit' | 'inventory' | 'purchases' | 'staff'
+type TabKey = 'sales' | 'products' | 'payments' | 'refunds' | 'profit' | 'inventory' | 'purchases' | 'promo' | 'staff'
 
 const presets: { key: PresetKey; label: string }[] = [
   { key: 'today', label: 'Hari ini' },
@@ -66,6 +67,7 @@ function SalesTab({ data }: { data: Overview }) {
 
   const composition = [
     { label: 'Penjualan menu (subtotal)', value: t.subtotal },
+    { label: 'Diskon', value: -t.discount },
     { label: 'Service charge', value: t.service },
     { label: 'Pajak', value: t.tax },
     { label: 'Pembulatan', value: t.rounding },
@@ -543,6 +545,7 @@ export default function ReportsPage() {
     { key: 'profit', label: 'Laba kotor' },
     { key: 'inventory', label: 'Stok & pemakaian' },
     { key: 'purchases', label: 'Pembelian' },
+    { key: 'promo', label: 'Promosi' },
   ]
 
   const chip = (active: boolean) =>
@@ -684,6 +687,7 @@ export default function ReportsPage() {
           {tab === 'profit' && <ProfitReportTab from={range.from} to={range.to} />}
           {tab === 'inventory' && <InventoryReportTab from={range.from} to={range.to} />}
           {tab === 'purchases' && <PurchaseReportTab from={range.from} to={range.to} />}
+          {tab === 'promo' && <PromoReportTab from={range.from} to={range.to} />}
           {tab === 'staff' && canStaff && <StaffTab from={range.from} to={range.to} />}
         </>
       ) : null}

@@ -23,6 +23,7 @@ import ShiftsAdminPage from './pages/ShiftsAdminPage'
 import ReportsPage from './pages/ReportsPage'
 import InventoryPage from './pages/InventoryPage'
 import PurchasesPage from './pages/PurchasesPage'
+import PromotionsPage from './pages/PromotionsPage'
 
 export default function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe)
@@ -72,6 +73,14 @@ export default function App() {
             element={
               <RequirePermission code="purchase.view">
                 <PurchasesPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/manajemen/promosi"
+            element={
+              <RequirePermission code="promo.view">
+                <PromotionsPage />
               </RequirePermission>
             }
           />

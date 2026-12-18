@@ -69,6 +69,9 @@ export default function Receipt({
 
       <Divider />
       <Row left="Subtotal" right={formatRupiah(order.subtotal)} />
+        {order.discounts.map((d) => (
+        <Row key={d.id} left={d.name} right={`-${formatRupiah(d.amount)}`} />
+      ))}
       {order.serviceAmount > 0 && (
         <Row left={`Service (${formatPercent(order.serviceBp)})`} right={formatRupiah(order.serviceAmount)} />
       )}

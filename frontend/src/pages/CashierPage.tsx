@@ -10,6 +10,7 @@ import { calcTotals } from '../lib/pricing'
 import Modal from '../components/Modal'
 import CartPanel from './cashier/CartPanel'
 import ProductOptionsModal from './cashier/ProductOptionsModal'
+import { useQuote } from '../hooks/useQuote'
 
 export default function CashierPage() {
   const lines = useCartStore((s) => s.lines)
@@ -47,6 +48,7 @@ export default function CashierPage() {
     taxBase: configQuery.data?.taxBase,
     roundingStep: configQuery.data?.roundingStep,
   })
+  const quoteQuery = useQuote()
 
   function handlePick(p: Product) {
     const hasOptions =
@@ -156,7 +158,7 @@ export default function CashierPage() {
             <ShoppingCart className="h-5 w-5" />
             Keranjang{itemCount > 0 ? ` · ${itemCount} item` : ''}
           </span>
-          {itemCount > 0 && <span>{formatRupiah(totals.total)}</span>}
+          {itemCount > 0 && <span>{formatRupiah(quoteQuery.data?.total ?? totals.total)}</span>}
         </button>
       </div>
 

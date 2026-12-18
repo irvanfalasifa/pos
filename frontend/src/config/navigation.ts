@@ -14,6 +14,7 @@ import {
   Wallet,
   Banknote,
   Truck,
+  Percent,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { AuthUser } from '../stores/authStore'
@@ -56,6 +57,7 @@ export const workspaces: Workspace[] = [
       { label: 'Kelola Meja', path: '/manajemen/meja', icon: LayoutGrid, permission: 'table.manage' },
       { label: 'Pengaturan', path: '/manajemen/pengaturan', icon: Settings, permission: 'settings.manage' },
       { label: 'Pembelian', path: '/manajemen/pembelian', icon: Truck, permission: 'purchase.view' },
+      { label: 'Promosi', path: '/manajemen/promosi', icon: Percent, permission: 'promo.view' },
     ],
   },
   {

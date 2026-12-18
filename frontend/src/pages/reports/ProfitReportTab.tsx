@@ -69,6 +69,7 @@ export default function ProfitReportTab({ from, to }: { from: string; to: string
           <ul className="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800">
             {[
               ['Penjualan menu (sebelum diskon dan refund)', data.sales.menuSales, false],
+              ['Diskon', -data.sales.discounts, false],
               ['Refund (bagian menu)', -data.sales.refunded, false],
               ['Penjualan menu bersih', data.sales.netMenuSales, true],
               ['HPP bahan baku', -data.cogs, false],

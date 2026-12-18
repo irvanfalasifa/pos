@@ -16,12 +16,22 @@ export type CartLine = {
 
 type OrderTypeChoice = 'DINE_IN' | 'TAKEAWAY' | 'DELIVERY'
 
+// Kredensial pemberi otorisasi hanya disimpan di memori sampai pesanan dikirim atau keranjang dikosongkan
+export type ManualDiscountDraft = {
+  type: 'PERCENT' | 'FIXED'
+  value: number
+  reason: string
+  approver: { email: string; password: string } | null
+}
+
 type CartState = {
   lines: CartLine[]
   type: OrderTypeChoice
   tableId: number | null
   customerName: string
   orderNote: string
+  promoCode: string
+  manualDiscount: ManualDiscountDraft | null
   addLine: (line: Omit<CartLine, 'key'>) => void
   setQuantity: (key: string, quantity: number) => void
   removeLine: (key: string) => void
@@ -29,6 +39,8 @@ type CartState = {
   setTable: (tableId: number | null) => void
   setCustomerName: (name: string) => void
   setOrderNote: (note: string) => void
+  setPromoCode: (code: string) => void
+  setManualDiscount: (draft: ManualDiscountDraft | null) => void
   clear: () => void
 }
 
@@ -49,6 +61,8 @@ export const useCartStore = create<CartState>((set) => ({
   tableId: null,
   customerName: '',
   orderNote: '',
+  promoCode: '',
+  manualDiscount: null,
 
   addLine: (line) =>
     set((state) => {
@@ -77,7 +91,10 @@ export const useCartStore = create<CartState>((set) => ({
   setTable: (tableId) => set({ tableId }),
   setCustomerName: (customerName) => set({ customerName }),
   setOrderNote: (orderNote) => set({ orderNote }),
-  clear: () => set({ lines: [], tableId: null, customerName: '', orderNote: '' }),
+  setPromoCode: (promoCode) => set({ promoCode }),
+  setManualDiscount: (manualDiscount) => set({ manualDiscount }),
+  clear: () =>
+    set({ lines: [], tableId: null, customerName: '', orderNote: '', promoCode: '', manualDiscount: null }),
 }))
 
 export function cartSubtotal(lines: CartLine[]): number {

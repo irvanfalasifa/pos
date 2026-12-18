@@ -113,6 +113,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
     createdAt: new Date().toISOString(),
     cancelReason: null,
     cancelledAt: null,
+    discountAmount: 0,
+    discounts: [],
+    stockDeductedAt: null,
     items: [
       {
         id: 1,
