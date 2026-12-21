@@ -138,9 +138,13 @@ const orderSchema = z.object({
     .optional(),
 })
 
-type OrderInput = z.infer<typeof orderSchema>
+export type OrderInput = z.infer<typeof orderSchema>
 
-async function createOrder(input: OrderInput, user: AuthUser) {
+export async function createOrder(
+  input: OrderInput,
+  user: AuthUser,
+  options: { type?: 'QR_TABLE'; status?: 'DRAFT' | 'PLACED' } = {},
+) {
   // Semua perhitungan harga, promo, service, pajak, dan pembulatan ada di satu tempat
   const priced = await priceCart({
     items: input.items,
@@ -184,7 +188,8 @@ async function createOrder(input: OrderInput, user: AuthUser) {
         const order = await tx.order.create({
           data: {
             number,
-            type: input.type,
+            type: options.type ?? input.type,
+            status: options.status ?? 'PLACED',
             tableId,
             customerName: input.customerName || null,
             note: input.note || null,
@@ -261,7 +266,8 @@ async function createOrder(input: OrderInput, user: AuthUser) {
           })
         }
 
-        if (tableId) {
+        // Pesanan QR yang belum dikonfirmasi belum membuat meja terisi
+        if (tableId && options.status !== 'DRAFT') {
           const table = await tx.restaurantTable.findUniqueOrThrow({ where: { id: tableId } })
           await tx.restaurantTable.update({
             where: { id: tableId },
@@ -422,6 +428,9 @@ async function payOrder(orderId: number, input: PaymentInput, userId: number) {
           const order = await tx.order.findUnique({ where: { id: orderId }, include: { payments: true } })
           if (!order) throw new PaymentError('Pesanan tidak ditemukan', 404)
           if (order.status === 'CANCELLED') throw new PaymentError('Pesanan sudah dibatalkan')
+          if (order.status === 'DRAFT') {
+            throw new PaymentError('Konfirmasi pesanan QR terlebih dahulu sebelum menerima pembayaran')
+          }
           if (order.paymentStatus === 'REFUNDED' || order.paymentStatus === 'PARTIALLY_REFUNDED') {
           throw new PaymentError('Pesanan ini sudah direfund dan tidak bisa dibayar lagi')
           }

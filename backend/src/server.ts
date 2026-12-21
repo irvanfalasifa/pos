@@ -24,8 +24,12 @@ import { purchasingRouter } from './modules/purchasing/purchasing.routes.js'
 import { opnameRouter } from './modules/inventory/opname.routes.js'
 import { stockReportsRouter } from './modules/reports/stockReports.routes.js'
 import { promotionsRouter } from './modules/promotions/promotions.routes.js'
+import { qrAdminRouter } from './modules/qr/qr.admin.routes.js'
+import { qrPublicRouter } from './modules/qr/qr.public.routes.js'
 
 const app = express()
+// Percaya header proxy hanya bila permintaan datang dari komputer ini (proxy Vite atau reverse proxy di server)
+app.set('trust proxy', 'loopback')
 
 app.use(helmet())
 app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
@@ -53,6 +57,8 @@ app.use('/api', purchasingRouter)
 app.use('/api', opnameRouter)
 app.use('/api', stockReportsRouter)
 app.use('/api', promotionsRouter)
+app.use('/api', qrAdminRouter)
+app.use('/api', qrPublicRouter)
 
 app.get('/api/roles', requireAuth, requirePermission('user.manage'), async (_req, res) => {
   const roles = await prisma.role.findMany({

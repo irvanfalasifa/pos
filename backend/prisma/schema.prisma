@@ -191,6 +191,9 @@ model RestaurantTable {
   areaId        Int
   area          Area        @relation(fields: [areaId], references: [id])
   orders        Order[]
+  qrToken     String?   @unique
+  qrActive    Boolean   @default(false)
+  qrCreatedAt DateTime?
 
   @@unique([areaId, name])
 }

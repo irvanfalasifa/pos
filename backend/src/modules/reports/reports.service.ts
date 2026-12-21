@@ -385,7 +385,7 @@ export async function buildLive() {
     const [activeOrders, unpaidOrders, tableGroups, openShifts, pendingReviews, stockRows] = await Promise.all([
     prisma.order.count({ where: { status: { in: ['PLACED', 'CONFIRMED', 'PREPARING', 'READY'] } } }),
     prisma.order.count({
-      where: { status: { not: 'CANCELLED' }, paymentStatus: { in: ['UNPAID', 'PARTIALLY_PAID'] } },
+      where: { status: { notIn: ['CANCELLED', 'DRAFT'] }, paymentStatus: { in: ['UNPAID', 'PARTIALLY_PAID'] } },
     }),
     prisma.restaurantTable.groupBy({
       by: ['status'],
