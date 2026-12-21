@@ -14,6 +14,7 @@ import PaymentModal from './orders/PaymentModal'
 import ReceiptModal from './orders/ReceiptModal'
 import CancelModal from './orders/CancelModal'
 import RefundModal from './orders/RefundModal'
+import QrPendingPanel from './orders/QrPendingPanel'
 
 
 type Filter = 'ALL' | 'READY' | 'REFUND' | 'CANCELLED' | PaymentStatus
@@ -110,6 +111,7 @@ export default function OrdersPage() {
         <p className="mt-1 text-slate-500 dark:text-slate-400">Riwayat pesanan, pembayaran, refund, dan struk.</p>
       </div>
 
+      <QrPendingPanel />
       {noShift && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 px-5 py-4 dark:bg-amber-500/10">
           <p className="font-medium text-amber-800 dark:text-amber-300">
@@ -204,7 +206,7 @@ export default function OrdersPage() {
             const cancelled = o.status === 'CANCELLED'
             const payable = o.paymentStatus === 'UNPAID' || o.paymentStatus === 'PARTIALLY_PAID'
 
-            const canPayThis = canPay && payable && !cancelled
+            const canPayThis = canPay && payable && !cancelled && o.status !== 'DRAFT'
             const canCancelThis = canServe && CANCELLABLE.includes(o.status)
             const canRefundThis = canPay && paid - refunded > 0
 

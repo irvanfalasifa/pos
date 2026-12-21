@@ -76,7 +76,15 @@ const actionInfo: Record<string, { label: string; className: string }> = {
   MANUAL_DISCOUNT: {
     label: 'Diskon manual',
     className: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
-  },  
+  },
+  QR_GENERATED: {
+    label: 'QR dibuat',
+    className: 'bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-400',
+  },
+  QR_STATUS_CHANGED: {
+    label: 'Status QR diubah',
+    className: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400',
+  },
 }
 
 const filters = [
@@ -93,7 +101,7 @@ function entityLabel(log: AuditLog): string {
     if (typeof code === 'string') return code
   }
     if (log.entityType === 'Shift') return `Shift #${log.entityId}`
-    if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient' || log.entityType === 'Promotion') {
+    if (log.entityType === 'User' || log.entityType === 'Role' || log.entityType === 'Ingredient' || log.entityType === 'Promotion' || log.entityType === 'Table') {
     const name = (log.afterData ?? log.beforeData)?.name
     if (typeof name === 'string') return name
   }

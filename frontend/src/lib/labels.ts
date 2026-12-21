@@ -8,7 +8,7 @@ export const orderTypeLabel: Record<OrderType, string> = {
 }
 
 export const orderStatusInfo: Record<OrderStatus, { label: string; className: string }> = {
-  DRAFT: { label: 'Draf', className: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
+  DRAFT: { label: 'Menunggu konfirmasi', className: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' },
   PLACED: { label: 'Dikirim', className: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' },
   CONFIRMED: { label: 'Dikonfirmasi', className: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-400' },
   PREPARING: { label: 'Disiapkan', className: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400' },

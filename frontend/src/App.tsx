@@ -23,7 +23,8 @@ import ShiftsAdminPage from './pages/ShiftsAdminPage'
 import ReportsPage from './pages/ReportsPage'
 import InventoryPage from './pages/InventoryPage'
 import PurchasesPage from './pages/PurchasesPage'
-import PromotionsPage from './pages/PromotionsPage'
+import QrAdminPage from './pages/QrAdminPage'
+import PublicMenuPage from './pages/public/PublicMenuPage'
 
 export default function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe)
@@ -46,6 +47,7 @@ export default function App() {
 
   return (
     <Routes>
+      <Route path="/m/:token" element={<PublicMenuPage />} />
       <Route path="/login" element={<LoginPage />} />
 
       {/* Dashboard Manajemen */}
@@ -80,7 +82,7 @@ export default function App() {
             path="/manajemen/promosi"
             element={
               <RequirePermission code="promo.view">
-                <PromotionsPage />
+                <PurchasesPage />
               </RequirePermission>
             }
           />
@@ -124,11 +126,19 @@ export default function App() {
               </RequirePermission>
             }
           />
-                    <Route
+          <Route
             path="/manajemen/meja"
             element={
               <RequirePermission code="table.manage">
                 <TablesAdminPage />
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/manajemen/qr"
+            element={
+              <RequirePermission code="qr.manage">
+                <QrAdminPage />
               </RequirePermission>
             }
           />

@@ -100,7 +100,7 @@ function sendError(e: unknown, res: Response) {
 
 usersRouter.get('/admin/users', ...userGuard, async (_req, res) => {
     const users = await prisma.user.findMany({
-    where: { deletedAt: null, email: { not: 'qr@system.local' } },,
+    where: { deletedAt: null, email: { not: 'qr@system.local' } },
     orderBy: { id: 'asc' },
     include: userInclude,
   })

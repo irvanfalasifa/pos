@@ -23,7 +23,7 @@ export function useRealtime(enabled: boolean) {
 
     // Ambil ulang semua data yang bergantung pada pesanan dan meja
     const refresh = () => {
-      for (const key of ['orders', 'kds', 'tables']) {
+      for (const key of ['orders', 'kds', 'tables', 'qr-pending']) {
         queryClient.invalidateQueries({ queryKey: [key] })
       }
     }
@@ -48,6 +48,9 @@ export function useRealtime(enabled: boolean) {
         (permissions.includes('kds.update') || permissions.includes('order.create'))
       ) {
         push('error', `Pesanan ${event.number} dibatalkan`)
+      }
+        if (event.reason === 'created' && event.status === 'DRAFT' && permissions.includes('order.create')) {
+        push('success', `Pesanan QR ${event.number} menunggu konfirmasi (menu Transaksi)`)
       }
     }
 
