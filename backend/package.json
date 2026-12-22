@@ -5,7 +5,10 @@
   "description": "Backend aplikasi POS Restoran",
   "main": "src/server.ts",
   "scripts": {
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "create-owner": "tsx src/createOwner.ts",
+    "disable-demo": "tsx src/disableDemo.ts"
   },
   "keywords": [],
   "author": "",

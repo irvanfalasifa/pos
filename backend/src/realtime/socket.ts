@@ -1,7 +1,7 @@
 import type { Server as HttpServer } from 'node:http'
 import { Server } from 'socket.io'
 import jwt from 'jsonwebtoken'
-import { JWT_SECRET } from '../config/env.js'
+import { CORS_ORIGINS, JWT_SECRET } from '../config/env.js'
 import { COOKIE_NAME, loadUser } from '../middleware/auth.js'
 
 let io: Server | null = null
@@ -25,7 +25,7 @@ function readCookie(header: string | undefined, name: string): string | null {
 
 export function initSocket(httpServer: HttpServer) {
   io = new Server(httpServer, {
-    cors: { origin: 'http://localhost:5173', credentials: true },
+    cors: { origin: CORS_ORIGINS, credentials: true },
   })
 
   // Hanya pengguna yang sudah login dan berhak melihat pesanan boleh tersambung

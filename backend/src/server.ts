@@ -1,17 +1,15 @@
-import './config/env.js'
+import { CORS_ORIGINS, PORT, TRUST_PROXY } from './config/env.js'
 import { createServer } from 'node:http'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
-import { prisma } from './lib/prisma.js'
+import { rateLimit } from 'express-rate-limit'
 import { authRouter } from './modules/auth/auth.routes.js'
 import { productsRouter } from './modules/products/products.routes.js'
 import { modifiersRouter } from './modules/products/modifiers.routes.js'
 import { posRouter } from './modules/pos/pos.routes.js'
 import { kdsRouter } from './modules/kds/kds.routes.js'
-import { initSocket } from './realtime/socket.js'
-import { requireAuth, requirePermission } from './middleware/auth.js'
 import { orderActionsRouter } from './modules/pos/orderActions.routes.js'
 import { auditRouter } from './modules/audit/audit.routes.js'
 import { settingsRouter } from './modules/settings/settings.routes.js'
@@ -26,15 +24,42 @@ import { stockReportsRouter } from './modules/reports/stockReports.routes.js'
 import { promotionsRouter } from './modules/promotions/promotions.routes.js'
 import { qrAdminRouter } from './modules/qr/qr.admin.routes.js'
 import { qrPublicRouter } from './modules/qr/qr.public.routes.js'
+import { initSocket } from './realtime/socket.js'
+import { errorHandler, noStore, notFoundHandler, originGuard, requestLogger } from './middleware/security.js'
+import { checkDemoAccounts } from './config/startupChecks.js'
 
 const app = express()
-// Percaya header proxy hanya bila permintaan datang dari komputer ini (proxy Vite atau reverse proxy di server)
-app.set('trust proxy', 'loopback')
+
+// Percaya header proxy hanya dari sumber yang ditentukan di .env
+app.set('trust proxy', TRUST_PROXY)
 
 app.use(helmet())
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
-app.use(express.json())
+app.use(cors({ origin: CORS_ORIGINS, credentials: true }))
+app.use(requestLogger)
+app.use(express.json({ limit: '100kb' }))
 app.use(cookieParser())
+
+// Batas umum cukup longgar karena semua perangkat restoran bisa berbagi satu alamat IP
+const apiLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 1200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Terlalu banyak permintaan. Coba lagi sebentar.' },
+})
+
+const loginLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Terlalu banyak percobaan login. Coba lagi sebentar.' },
+})
+
+app.use('/api', noStore)
+app.use('/api', apiLimiter)
+app.use('/api/auth/login', loginLimiter)
+app.use('/api', originGuard)
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', message: 'Backend POS berjalan' })
@@ -60,18 +85,19 @@ app.use('/api', promotionsRouter)
 app.use('/api', qrAdminRouter)
 app.use('/api', qrPublicRouter)
 
-app.get('/api/roles', requireAuth, requirePermission('user.manage'), async (_req, res) => {
-  const roles = await prisma.role.findMany({
-    include: { permissions: { include: { permission: true } } },
-  })
-  res.json(roles)
+app.use('/api', notFoundHandler)
+app.use(errorHandler)
+
+process.on('unhandledRejection', (reason) => {
+  console.error(`${new Date().toISOString()} unhandledRejection`, reason)
 })
 
-app.get('/api/reports/ping', requireAuth, requirePermission('report.view'), (_req, res) => {
-  res.json({ message: 'Berhasil: Anda boleh melihat laporan' })
+process.on('uncaughtException', (error) => {
+  console.error(`${new Date().toISOString()} uncaughtException`, error)
+  process.exit(1)
 })
 
-const PORT = 4000
+await checkDemoAccounts()
 
 // Socket.IO berbagi server HTTP yang sama dengan Express
 const httpServer = createServer(app)

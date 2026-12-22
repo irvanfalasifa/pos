@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express'
 import jwt from 'jsonwebtoken'
 import { prisma } from '../lib/prisma.js'
-import { JWT_SECRET } from '../config/env.js'
+import { COOKIE_SECURE, JWT_SECRET } from '../config/env.js'
 
 export const COOKIE_NAME = 'pos_token'
 
@@ -62,18 +62,20 @@ export async function loadUser(userId: number): Promise<AuthUser | null> {
 }
 
 // Membuat token sesi dan menyimpannya di cookie httpOnly
+export const sessionCookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: COOKIE_SECURE,
+}
+
+// Membuat token sesi dan menyimpannya di cookie httpOnly
 export function startSession(res: Response, userId: number, tokenVersion: number) {
   const token = jwt.sign({ tv: tokenVersion }, JWT_SECRET, {
     subject: String(userId),
     expiresIn: '8h',
   })
 
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 8 * 60 * 60 * 1000,
-  })
+  res.cookie(COOKIE_NAME, token, { ...sessionCookieOptions, maxAge: 8 * 60 * 60 * 1000 })
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {

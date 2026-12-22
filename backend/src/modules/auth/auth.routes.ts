@@ -2,7 +2,7 @@ import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { prisma } from '../../lib/prisma.js'
-import { COOKIE_NAME, loadUser, requireAuth, startSession, toPublicUser } from '../../middleware/auth.js'
+import { COOKIE_NAME, loadUser, requireAuth, sessionCookieOptions, startSession, toPublicUser } from '../../middleware/auth.js'
 import type { AuthUser } from '../../middleware/auth.js'
 import { auditData } from '../audit/audit.service.js'
 
@@ -58,7 +58,7 @@ authRouter.post('/login', async (req, res) => {
 })
 
 authRouter.post('/logout', (_req, res) => {
-  res.clearCookie(COOKIE_NAME)
+  res.clearCookie(COOKIE_NAME, sessionCookieOptions)
   res.json({ message: 'Berhasil keluar' })
 })
 
