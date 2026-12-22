@@ -135,27 +135,29 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Bantuan pengembangan: hapus sebelum aplikasi dipakai sungguhan */}
-          <div className="mt-8 rounded-xl border border-dashed border-slate-300 p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-              Akun demo (klik untuk mengisi)
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {demoAccounts.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email)
-                    setPassword(DEMO_PASSWORD)
-                  }}
-                  className="rounded-full bg-slate-100 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-amber-100 hover:text-amber-800"
-                >
-                  {acc.label}
-                </button>
-              ))}
+                    {/* Bantuan pengembangan: otomatis hilang di versi produksi */}
+          {import.meta.env.DEV && (
+            <div className="mt-8 rounded-xl border border-dashed border-slate-300 p-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                Akun demo (klik untuk mengisi)
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {demoAccounts.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(acc.email)
+                      setPassword(DEMO_PASSWORD)
+                    }}
+                    className="rounded-full bg-slate-100 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-amber-100 hover:text-amber-800"
+                  >
+                    {acc.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

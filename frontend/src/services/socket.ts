@@ -5,7 +5,10 @@ let socket: Socket | null = null
 
 export function getSocket(): Socket {
   if (!socket) {
-    socket = io('http://localhost:4000', { withCredentials: true, autoConnect: false })
+        socket = io(import.meta.env.VITE_SOCKET_URL ?? 'http://localhost:4000', {
+      withCredentials: true,
+      autoConnect: false,
+    })
   }
   return socket
 }
